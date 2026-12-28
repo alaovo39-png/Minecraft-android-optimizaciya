@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -63,3 +63,16 @@ jobs:
           path: BlockWorld-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish APK as release file
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${{ github.run_number }}"
+          gh release create "$TAG" BlockWorld-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "BlockWorld APK #${{ github.run_number }}" \
+            --notes "Debug APK, built from ${GITHUB_SHA:0:7} on branch ${GITHUB_REF_NAME}. Download BlockWorld-debug.apk below."
