@@ -39,7 +39,19 @@ jobs:
           cp BlockWorld.html app/src/main/assets/index.html
 
       - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        id: build
+        run: |
+          set +e
+          gradle :app:assembleDebug --no-daemon --stacktrace > build.log 2>&1
+          code=$?
+          cat build.log
+          exit $code
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          grep -n -i -E "error|wrong|exception|failed|could not" build.log | head -40 | while IFS= read -r line; do echo "::error title=build::$(echo "$line" | cut -c1-400)"; done
+          awk '/What went wrong/{f=1} f{print; n++} n>25{exit}' build.log | while IFS= read -r line; do echo "::error title=what went wrong::$(echo "$line" | cut -c1-400)"; done
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk BlockWorld-debug.apk
